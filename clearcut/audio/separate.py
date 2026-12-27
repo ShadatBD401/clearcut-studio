@@ -27,7 +27,13 @@ def separate_stems(src: str, out_dir: str | None = None,
     cmd = ["demucs", "--two-stems", "vocals", "-n", DEMUCS_MODEL,
            "-o", str(out), src]
     proc = subprocess.Popen(
-        cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", bufsize=1
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        bufsize=1,
     )
     assert proc.stdout is not None
     lines: Queue[str | None] = Queue()
