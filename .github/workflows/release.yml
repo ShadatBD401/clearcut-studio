@@ -34,7 +34,7 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[stems,dev]"
+          pip install -e ".[stems,dev]" pyinstaller
           python scripts/fetch_ffmpeg.py
       - name: Build
         shell: bash
