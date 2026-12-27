@@ -91,7 +91,8 @@ def _base_cmd() -> list[str]:
     return [ffmpeg_path(), "-y", "-hide_banner", "-nostdin", "-progress", "pipe:1"]
 
 
-def remux(src: str, dst: str, progress_cb: ProgressCb = None,\n          cancel_cb: Callable[[], bool] | None = None) -> None:
+def remux(src: str, dst: str, progress_cb: ProgressCb = None,
+          cancel_cb: Callable[[], bool] | None = None) -> None:
     _run(
         _base_cmd() + ["-i", src, "-c", "copy", "-movflags", "+faststart", dst],
         None, progress_cb, cancel_cb, dst,
@@ -100,7 +101,8 @@ def remux(src: str, dst: str, progress_cb: ProgressCb = None,\n          cancel_
 
 def trim_keep_ranges(
     src: str, dst: str, keep: list[tuple[float, float]],
-    info: MediaInfo, progress_cb: ProgressCb = None,\n    cancel_cb: Callable[[], bool] | None = None,
+    info: MediaInfo, progress_cb: ProgressCb = None,
+    cancel_cb: Callable[[], bool] | None = None,
 ) -> None:
     """
     Keep only the listed (start, end) ranges of *both* audio and video.
@@ -143,14 +145,15 @@ def trim_keep_ranges(
 
 def mute_ranges(
     src: str, dst: str, ranges: list[tuple[float, float]],
-    info: MediaInfo, progress_cb: ProgressCb = None,\n    cancel_cb: Callable[[], bool] | None = None,
+    info: MediaInfo, progress_cb: ProgressCb = None,
+    cancel_cb: Callable[[], bool] | None = None,
 ) -> None:
     """Mute audio during the listed ranges; video is stream-copied."""
     if not info.has_audio:
         remux(src, dst, progress_cb, cancel_cb)
         return
     if not ranges:
-        remux(src, dst, progress_cb)
+        remux(src, dst, progress_cb, cancel_cb)
         return
     expr = "+".join(f"between(t,{s:.3f},{e:.3f})" for s, e in ranges)
     fc = f"[0:a]volume=enable='{expr}':volume=0[a]"
