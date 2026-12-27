@@ -397,8 +397,16 @@ class MainWindow(QMainWindow):
         )
 
     def closeEvent(self, ev) -> None:
-        for j in self._active_jobs:
-            if j.isRunning():
-                j.cancel()
-                j.wait(2000)
+        # Worker operations currently run as blocking subprocesses. Do not
+        # destroy the Qt window/thread objects while any worker is still live.
+        running = [job for job in self._active_jobs if job.isRunning()]
+        if running:
+            QMessageBox.information(
+                self,
+                "Media jobs still running",
+                "Wait for active media jobs to finish before closing ClearCut Studio. "
+                "Your current processing tasks will continue in the background.",
+            )
+            ev.ignore()
+            return
         ev.accept()
