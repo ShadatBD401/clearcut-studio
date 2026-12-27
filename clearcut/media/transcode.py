@@ -26,7 +26,7 @@ def _run(
     """Run FFmpeg without pipe deadlocks and support cooperative cancellation."""
     proc = subprocess.Popen(
         cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        text=True, bufsize=1,
+        text=True, encoding="utf-8", errors="replace", bufsize=1,
     )
     assert proc.stdout is not None
     lines: Queue[str | None] = Queue()
@@ -81,7 +81,7 @@ def _run(
             if output_path:
                 Path(output_path).unlink(missing_ok=True)
             raise JobCancelled("Media operation cancelled by the user.")
-        raise RuntimeError(f"FFmpeg failed (exit {return_code}):\\n{output[-2000:]}")
+        raise RuntimeError(f"FFmpeg failed (exit {return_code}):\n{output[-2000:]}")
     return output
 
 
