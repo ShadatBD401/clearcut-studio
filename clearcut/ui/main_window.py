@@ -1,11 +1,10 @@
 from __future__ import annotations
 from pathlib import Path
 
-from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QFileDialog, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
-    QProgressBar, QStackedWidget, QVBoxLayout, QWidget,
+    QProgressBar, QPushButton, QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from clearcut.claims.model import Claim
