@@ -5,7 +5,7 @@ from typing import Any, Callable
 
 from PySide6.QtCore import QThread, Signal
 
-from clearcut.media.transcode import JobCancelled
+from clearcut.media.transcode import JobCancelledError
 
 
 class Job(QThread):
@@ -41,7 +41,7 @@ class Job(QThread):
                 kwargs["cancel_cb"] = self.is_cancelled
             result = self._fn(*self._args, **kwargs)
             self.finished_ok.emit(result)
-        except JobCancelled:
+        except JobCancelledError:
             self.cancelled.emit()
         except Exception as e:
             self.failed.emit(f"{type(e).__name__}: {e}\n\n{traceback.format_exc()}")
