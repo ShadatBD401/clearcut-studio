@@ -40,10 +40,7 @@ class Job(QThread):
             if _accepts_keyword(self._fn, "cancel_cb"):
                 kwargs["cancel_cb"] = self.is_cancelled
             result = self._fn(*self._args, **kwargs)
-            if self._cancelled:
-                self.cancelled.emit()
-            else:
-                self.finished_ok.emit(result)
+            self.finished_ok.emit(result)
         except JobCancelled:
             self.cancelled.emit()
         except Exception as e:
