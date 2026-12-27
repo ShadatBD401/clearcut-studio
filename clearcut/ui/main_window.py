@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
 
 from clearcut.claims.model import Claim
 from clearcut.config import APP_NAME, APP_VERSION
-from clearcut.jobs.manager import JobManager, JobStatus
+from clearcut.jobs.manager import JobManager, JobRecord, JobStatus
 from clearcut.media.loudness import normalize
 from clearcut.media.metadata import strip_own_metadata
 from clearcut.media.probe import MediaInfo, probe
@@ -65,7 +65,7 @@ class MainWindow(QMainWindow):
         self.project = "untitled"
         self._jobs = JobManager()
         self._active_jobs: list[Job] = []
-        self._job_records: dict[Job, object] = {}
+        self._job_records: dict[Job, JobRecord] = {}
         self._close_when_idle = False
 
         self._build_menu()
@@ -356,6 +356,7 @@ class MainWindow(QMainWindow):
     # ------- jobs -------
     def _dispatch(self, label: str, fn, out_path: str) -> None:
         rec = self._jobs.new(label, meta={"out": out_path})
+        rec.status = JobStatus.RUNNING
         self.job_panel.refresh()
 
         # `fn` already accepts progress_cb as a keyword
