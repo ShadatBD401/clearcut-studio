@@ -6,8 +6,10 @@ from clearcut.media.transcode import _run
 
 
 def strip_own_metadata(
-src: str, dst: str, progress_cb=None,
-cancel_cb: Callable[[], bool] | None = None,
+    src: str,
+    dst: str,
+    progress_cb=None,
+    cancel_cb: Callable[[], bool] | None = None,
 ) -> None:
     """Strip container + stream metadata from a file YOU own (privacy)."""
     cmd = [
