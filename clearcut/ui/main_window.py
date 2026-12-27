@@ -257,8 +257,8 @@ class MainWindow(QMainWindow):
                        payload={"keep": keep})
             self._dispatch(
                 "Trim claimed segments",
-                lambda progress_cb=None: trim_keep_ranges(
-                    self.media_path, out, keep, info, progress_cb),
+                lambda progress_cb=None, cancel_cb=None: trim_keep_ranges(
+                    self.media_path, out, keep, info, progress_cb, cancel_cb),
                 out,
             )
         elif name == "mute":
@@ -273,8 +273,8 @@ class MainWindow(QMainWindow):
                        payload={"ranges": ranges})
             self._dispatch(
                 "Mute claimed segments",
-                lambda progress_cb=None: mute_ranges(
-                    self.media_path, out, ranges, info, progress_cb),
+                lambda progress_cb=None, cancel_cb=None: mute_ranges(
+                    self.media_path, out, ranges, info, progress_cb, cancel_cb),
                 out,
             )
         elif name == "demucs":
@@ -286,8 +286,8 @@ class MainWindow(QMainWindow):
                        payload={"model": "htdemucs", "kept": "vocals"})
             self._dispatch(
                 "Music separation",
-                lambda progress_cb=None: strip_music_keep_speech(
-                    self.media_path, out, progress_cb),
+                lambda progress_cb=None, cancel_cb=None: strip_music_keep_speech(
+                    self.media_path, out, progress_cb, cancel_cb),
                 out,
             )
         elif name == "replace_audio":
@@ -304,9 +304,10 @@ class MainWindow(QMainWindow):
                                 "loop": self.operations_panel.loop()})
             self._dispatch(
                 "Replace audio",
-                lambda progress_cb=None: replace_audio(
+                lambda progress_cb=None, cancel_cb=None: replace_audio(
                     self.media_path, audio, out,
-                    loop_audio=self.operations_panel.loop()),
+                    loop_audio=self.operations_panel.loop(), progress_cb=progress_cb,
+                    cancel_cb=cancel_cb, duration=info.duration),
                 out,
             )
         elif name == "loudness":
@@ -317,8 +318,8 @@ class MainWindow(QMainWindow):
                        payload={"target_lufs": -14.0})
             self._dispatch(
                 "Loudness normalization",
-                lambda progress_cb=None: normalize(
-                    self.media_path, out, progress_cb),
+                lambda progress_cb=None, cancel_cb=None: normalize(
+                    self.media_path, out, progress_cb, cancel_cb),
                 out,
             )
         elif name == "metadata":
@@ -329,8 +330,8 @@ class MainWindow(QMainWindow):
                        action="metadata_scrub_own_file")
             self._dispatch(
                 "Strip own metadata",
-                lambda progress_cb=None: strip_own_metadata(
-                    self.media_path, out, progress_cb),
+                lambda progress_cb=None, cancel_cb=None: strip_own_metadata(
+                    self.media_path, out, progress_cb, cancel_cb),
                 out,
             )
         elif name == "remux":
@@ -339,8 +340,8 @@ class MainWindow(QMainWindow):
                 return
             self._dispatch(
                 "Fast remux",
-                lambda progress_cb=None: remux(
-                    self.media_path, out, progress_cb),
+                lambda progress_cb=None, cancel_cb=None: remux(
+                    self.media_path, out, progress_cb, cancel_cb),
                 out,
             )
 
