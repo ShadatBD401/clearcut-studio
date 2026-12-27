@@ -77,3 +77,30 @@ def test_cancelled_process_removes_partial_output(tmp_path: Path) -> None:
         timer.cancel()
 
     assert not output_path.exists()
+
+
+def test_cancel_cleanup_never_deletes_an_input_file(tmp_path: Path) -> None:
+    source_path = tmp_path / "source.mp4"
+    source_path.write_text("original", encoding="utf-8")
+    cancelled = threading.Event()
+    timer = threading.Timer(0.2, cancelled.set)
+    timer.start()
+    try:
+        with pytest.raises(JobCancelledError, match="cancelled"):
+            _run(
+                [
+                    sys.executable,
+                    "-c",
+                    "import time; time.sleep(30)",
+                    "-i",
+                    str(source_path),
+                ],
+                None,
+                None,
+                cancelled.is_set,
+                str(source_path),
+            )
+    finally:
+        timer.cancel()
+
+    assert source_path.read_text(encoding="utf-8") == "original"
