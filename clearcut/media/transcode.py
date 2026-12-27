@@ -12,7 +12,7 @@ from clearcut.media.probe import MediaInfo
 ProgressCb = Callable[[float], None] | None
 
 
-class JobCancelled(RuntimeError):
+class JobCancelledError(RuntimeError):
     """Raised when a user cancels a running media operation."""
 
 
@@ -54,7 +54,7 @@ def _run(
             reader.join(timeout=1)
             if output_path:
                 Path(output_path).unlink(missing_ok=True)
-            raise JobCancelled("Media operation cancelled by the user.")
+            raise JobCancelledError("Media operation cancelled by the user.")
 
         try:
             line = lines.get(timeout=0.1)
@@ -80,7 +80,7 @@ def _run(
         if cancel_cb and cancel_cb():
             if output_path:
                 Path(output_path).unlink(missing_ok=True)
-            raise JobCancelled("Media operation cancelled by the user.")
+            raise JobCancelledError("Media operation cancelled by the user.")
         raise RuntimeError(f"FFmpeg failed (exit {return_code}):\n{output[-2000:]}")
     return output
 
