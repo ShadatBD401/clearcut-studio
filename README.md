@@ -99,6 +99,7 @@ pip install -e ".[stems]"
 - [Architecture and extension guide](docs/ARCHITECTURE.md)
 - [Legal and ethical boundaries](docs/LEGAL.md)
 - [Contributing](CONTRIBUTING.md)
+- [Release and package publishing](docs/RELEASING.md)
 - [Changelog](CHANGELOG.md)
 
 ## Development
