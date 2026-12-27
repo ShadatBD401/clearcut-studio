@@ -100,6 +100,7 @@ pip install -e ".[stems]"
 - [Legal and ethical boundaries](docs/LEGAL.md)
 - [Contributing](CONTRIBUTING.md)
 - [Release and package publishing](docs/RELEASING.md)
+- [GitHub repository About panel setup](docs/GITHUB_REPOSITORY_SETUP.md)
 - [Changelog](CHANGELOG.md)
 
 ## Development
