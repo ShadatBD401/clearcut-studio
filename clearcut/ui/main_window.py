@@ -404,8 +404,8 @@ class MainWindow(QMainWindow):
             QMessageBox.information(
                 self,
                 "Media jobs still running",
-                "Wait for active media jobs to finish before closing ClearCut Studio. "
-                "Your current processing tasks will continue in the background.",
+                "Keep ClearCut Studio open until all active media jobs finish. "
+                "Closing is disabled to protect your files and avoid interrupting FFmpeg.",
             )
             ev.ignore()
             return
