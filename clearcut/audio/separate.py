@@ -6,7 +6,7 @@ from threading import Thread
 from typing import Callable
 from pathlib import Path
 from clearcut.config import ffmpeg_path, cache_dir
-from clearcut.media.transcode import JobCancelled, _run
+from clearcut.media.transcode import JobCancelledError, _run
 
 DEMUCS_MODEL = "htdemucs"
 
@@ -52,7 +52,7 @@ def separate_stems(src: str, out_dir: str | None = None,
                 proc.kill()
                 proc.wait()
             reader.join(timeout=1)
-            raise JobCancelled("Stem separation cancelled by the user.")
+            raise JobCancelledError("Stem separation cancelled by the user.")
         try:
             line = lines.get(timeout=0.1)
         except Empty:
