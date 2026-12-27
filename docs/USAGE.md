@@ -34,5 +34,5 @@ Times accept seconds (`12.5`), `MM:SS`, or `HH:MM:SS`.
 
 ## Usage-time troubleshooting
 - **Demucs slow** → CPU is 5–30 min per 10-min video; use a GPU build.
-- **App will not close while a job is running** → wait until the Jobs panel shows Done or Failed, then close the app.
+- **Cancel a running job** → select it in the Jobs panel and choose Cancel selected job. FFmpeg/Demucs is asked to stop; incomplete output files are removed where possible. If you close the app with jobs running, you can choose to cancel them before exit.
 - **"No claims imported"** → paste CSV in the Claims page first.
