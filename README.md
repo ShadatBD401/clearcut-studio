@@ -7,6 +7,8 @@
 
 <p align="center">
   <a href="https://github.com/ShadatBD401/clearcut-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ShadatBD401/clearcut-studio/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/ShadatBD401/clearcut-studio/releases"><img alt="GitHub Releases" src="https://img.shields.io/github/v/release/ShadatBD401/clearcut-studio?display_name=tag"></a>
+  <a href="https://github.com/ShadatBD401/clearcut-studio/releases"><img alt="Release downloads" src="https://img.shields.io/github/downloads/ShadatBD401/clearcut-studio/total"></a>
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-blue">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-green"></a>
 </p>
