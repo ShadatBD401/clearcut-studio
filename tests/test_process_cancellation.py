@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from clearcut.media.transcode import JobCancelled, _run
+from clearcut.media.transcode import JobCancelledError, _run
 
 
 def test_process_runner_reports_ffmpeg_progress_protocol() -> None:
@@ -27,7 +27,7 @@ def test_process_runner_terminates_child_when_cancelled() -> None:
     timer.start()
     started = time.monotonic()
     try:
-        with pytest.raises(JobCancelled, match="cancelled"):
+        with pytest.raises(JobCancelledError, match="cancelled"):
             _run(
                 [sys.executable, "-c", "import time; print('started', flush=True); time.sleep(30)"],
                 None,
