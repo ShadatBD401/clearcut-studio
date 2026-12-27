@@ -419,10 +419,10 @@ class MainWindow(QMainWindow):
         QMessageBox.information(
             self, "About",
             f"{APP_NAME} {APP_VERSION}\n\n"
-            "Copyright-compliance studio for creators.\n"
-            "Cleans up video YOU own or are licensed to use.\n\n"
-            "This tool cannot and does not remove copyright claims, "
-            "defeat Content ID, or strip other people's watermarks.",
+            "Prepare edits and rights records for video/audio YOU own or are authorized to use.\n\n"
+            "Trim, mute, replace audio, or process stems to address claimed segments. "
+            "Only the platform can release a claim; this tool does not bypass detection "
+            "or remove other people's watermarks.",
         )
 
     def closeEvent(self, ev) -> None:
