@@ -24,6 +24,16 @@ def _run(
     output_path: str | None = None,
 ) -> str:
     """Run FFmpeg without pipe deadlocks and support cooperative cancellation."""
+    input_paths = {
+        Path(cmd[index + 1]).resolve()
+        for index, value in enumerate(cmd[:-1])
+        if value == "-i" and not cmd[index + 1].startswith("-")
+    }
+
+    def remove_partial_output() -> None:
+        if output_path and Path(output_path).resolve() not in input_paths:
+            Path(output_path).unlink(missing_ok=True)
+
     proc = subprocess.Popen(
         cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         text=True, encoding="utf-8", errors="replace", bufsize=1,
@@ -52,8 +62,7 @@ def _run(
                 proc.kill()
                 proc.wait()
             reader.join(timeout=1)
-            if output_path:
-                Path(output_path).unlink(missing_ok=True)
+            remove_partial_output()
             raise JobCancelledError("Media operation cancelled by the user.")
 
         try:
