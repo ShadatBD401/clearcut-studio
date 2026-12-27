@@ -27,11 +27,16 @@ ClearCut Studio is a native desktop application built with Python, PySide6, FFmp
 
 Additional capabilities include waveform visualization, dark and light themes, metadata removal from your own media, and JSON rights-report export.
 
-## Important rights and safety boundaries
+## ⚠️ What this tool **cannot** do
 
-ClearCut Studio **does not remove copyright claims** and cannot guarantee that a platform will accept a dispute or that an edited upload will be claim-free. It is not designed to bypass Content ID, Rights Manager, watermarking, or other rights-enforcement systems.
+ClearCut Studio **does not remove copyright claims**. A claim is a legal determination made by a platform — no local software can delete it. The legitimate paths to clearing a claim are:
 
-Use it only with media you own or are authorized to edit. When you have a valid ownership or license basis, use the relevant platform's official dispute process and provide your supporting documentation.
+1. **Remove** the claimed segment (trim), **mute** it, or **replace** it with audio you have the right to use.
+2. **Dispute** with proof of ownership or license (YouTube Studio / Facebook Professional Dashboard).
+
+ClearCut Studio accelerates path 1 and produces the evidence file for path 2. It does not, and is not designed to, defeat Content ID, Rights Manager, or any other detection system, and it does not remove other people's watermarks or rights-management information.
+
+If you are looking for a tool to upload someone else's content without permission: **this is not it**, and doing so violates the Terms of Service of every major platform plus the copyright laws of most jurisdictions.
 
 ## Quick start
 
