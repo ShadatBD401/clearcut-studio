@@ -13,6 +13,12 @@ jobs:
         os: [ubuntu-latest, windows-latest]
         python: ["3.10", "3.12"]
     runs-on: ${{ matrix.os }}
+    env:
+      # This repository uses Git's SHA-256 object format. Ensure checkout
+      # initializes a compatible local repository before fetching refs.
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: init.defaultObjectFormat
+      GIT_CONFIG_VALUE_0: sha256
     steps:
       - uses: actions/checkout@v4
         with:
