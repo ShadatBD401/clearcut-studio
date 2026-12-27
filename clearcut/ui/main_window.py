@@ -65,6 +65,8 @@ class MainWindow(QMainWindow):
         self.project = "untitled"
         self._jobs = JobManager()
         self._active_jobs: list[Job] = []
+        self._job_records: dict[Job, object] = {}
+        self._close_when_idle = False
 
         self._build_menu()
         self._build_ui()
@@ -148,6 +150,7 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.rights_panel)
 
         self.job_panel = JobPanel(self._jobs)
+        self.job_panel.cancel_requested.connect(self._cancel_job)
         self.stack.addWidget(self.job_panel)
 
         right.addWidget(self.stack, 1)
@@ -359,7 +362,10 @@ class MainWindow(QMainWindow):
         job.progress.connect(lambda v, r=rec: self._on_progress(r, v))
         job.finished_ok.connect(lambda _res, r=rec, o=out_path: self._on_done(r, o))
         job.failed.connect(lambda msg, r=rec: self._on_failed(r, msg))
+        job.cancelled.connect(lambda r=rec: self._on_cancelled(r))
+        job.finished.connect(lambda j=job: self._forget_job(j))
         self._active_jobs.append(job)
+        self._job_records[job] = rec
         job.start()
         self.status_label.setText(f"Running: {label}")
 
@@ -377,6 +383,28 @@ class MainWindow(QMainWindow):
         self.progress.setValue(100)
         self.job_panel.refresh()
         QMessageBox.information(self, "Done", f"Saved to:\n{out_path}")
+
+    def _cancel_job(self, job_id: str) -> None:
+        for job, record in self._job_records.items():
+            if record.id == job_id and job.isRunning():
+                job.cancel()
+                self.status_label.setText(f"Cancelling: {record.label}")
+                self.job_panel.refresh()
+                return
+
+    def _on_cancelled(self, rec) -> None:
+        rec.status = JobStatus.CANCELLED
+        rec.error = "Cancelled by user."
+        self.status_label.setText(f"Cancelled: {rec.label}")
+        self.job_panel.refresh()
+
+    def _forget_job(self, job: Job) -> None:
+        if job in self._active_jobs:
+            self._active_jobs.remove(job)
+        self._job_records.pop(job, None)
+        if self._close_when_idle and not any(j.isRunning() for j in self._active_jobs):
+            self._close_when_idle = False
+            self.close()
 
     def _on_failed(self, rec, msg: str) -> None:
         rec.status = JobStatus.FAILED
@@ -397,16 +425,21 @@ class MainWindow(QMainWindow):
         )
 
     def closeEvent(self, ev) -> None:
-        # Worker operations currently run as blocking subprocesses. Do not
-        # destroy the Qt window/thread objects while any worker is still live.
         running = [job for job in self._active_jobs if job.isRunning()]
         if running:
-            QMessageBox.information(
+            answer = QMessageBox.question(
                 self,
-                "Media jobs still running",
-                "Keep ClearCut Studio open until all active media jobs finish. "
-                "Closing is disabled to protect your files and avoid interrupting FFmpeg.",
+                "Cancel active media jobs?",
+                "Media processing is still running. Cancel active jobs and exit? "
+                "Incomplete output files will be removed where possible.",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
             )
+            if answer == QMessageBox.Yes:
+                self._close_when_idle = True
+                for job in running:
+                    job.cancel()
+                self.status_label.setText("Cancelling active jobs before exit…")
             ev.ignore()
             return
         ev.accept()
