@@ -51,11 +51,17 @@ def separate_stems(src: str, out_dir: str | None = None,
     tail: list[str] = []
     while not output_closed or proc.poll() is None:
         if cancel_cb and cancel_cb() and proc.poll() is None:
-            proc.terminate()
+            try:
+                proc.terminate()
+            except ProcessLookupError:
+                pass
             try:
                 proc.wait(timeout=3)
             except subprocess.TimeoutExpired:
-                proc.kill()
+                try:
+                    proc.kill()
+                except ProcessLookupError:
+                    pass
                 proc.wait()
             reader.join(timeout=1)
             raise JobCancelledError("Stem separation cancelled by the user.")
