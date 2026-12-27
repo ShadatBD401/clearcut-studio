@@ -1,25 +1,49 @@
 # Installation
 
-## Prerequisites
+> Once installed, see [USAGE.md](USAGE.md). Project structure: [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Prerequisites
 | Requirement | Notes |
 |---|---|
-| Python 3.10 or newer | 3.12 recommended |
-| FFmpeg + FFprobe | Fetched automatically by `scripts/fetch_ffmpeg.py` |
-| (Optional) CUDA 12 + GPU | Only for the Demucs music separation feature |
+| Python 3.10+ | 3.12 recommended |
+| FFmpeg + FFprobe | auto-fetched by `scripts/fetch_ffmpeg.py` |
+| Optional: CUDA GPU | only for Demucs music separation |
 
-## Linux (Debian / Ubuntu)
-
+## Quick start (Linux / macOS)
 ```bash
-sudo apt update
-sudo apt install -y python3 python3-venv python3-pip \
-                    libegl1 libxkbcommon-x11-0 libxcb-cursor0 \
-                    libxcb-xinerama0 libxcb-icccm4 libxcb-image0 \
-                    libxcb-keysyms1 libxcb-render-util0 libdbus-1-3
-git clone https://github.com/<you>/clearcut-studio.git
-cd clearcut-studio
-python3 -m venv .venv
-source .venv/bin/activate
+git clone <repo> && cd clearcut-studio
+python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 python scripts/fetch_ffmpeg.py
 python -m clearcut
+```
+
+## Quick start (Windows)
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\activate
+pip install -e ".[dev]"
+python scripts\fetch_ffmpeg.py
+python -m clearcut
+```
+
+## Optional: stem separation
+```bash
+pip install -e ".[stems]"
+```
+
+## Run tests / lint
+```bash
+pytest -q
+ruff check .
+```
+
+## Build distributables
+- Windows: `powershell -File scripts/build_windows.ps1`
+- Linux: `bash scripts/build_linux.sh` or `bash scripts/make_appimage.sh`
+
+## Install-time troubleshooting
+- **FFmpeg not found** → run `python scripts/fetch_ffmpeg.py`.
+- **`libxcb-cursor0` error on Linux** → `sudo apt install libxcb-cursor0`.
+- **`QT_QPA_PLATFORM` error on Wayland** → `QT_QPA_PLATFORM=xcb python -m clearcut`.
+- **Demucs install fails** → check your Python/torch CUDA wheel pair.
