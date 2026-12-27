@@ -15,5 +15,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Own-file metadata scrubbing
 - Signed rights ledger (Ed25519) with JSON export
 - Dark and light themes
-- Job queue with cancel + per-job progress
+- Background job queue with per-job progress and safe shutdown protection
 - Windows `.exe` and Linux AppImage build scripts
