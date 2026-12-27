@@ -70,7 +70,7 @@ def list_records(project: str) -> list[dict]:
         ).fetchall()
     cols = ["id", "project", "asset", "license", "license_source", "action",
             "payload", "signature", "public_key", "created_at"]
-    return [dict(zip(cols, r)) for r in rows]
+    return [dict(zip(cols, r, strict=True)) for r in rows]
 
 
 def export_report(project: str, out_path: str) -> None:

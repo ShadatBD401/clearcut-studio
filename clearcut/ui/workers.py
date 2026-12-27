@@ -1,8 +1,11 @@
 from __future__ import annotations
+import inspect
 import traceback
 from typing import Any, Callable
 
 from PySide6.QtCore import QThread, Signal
+
+from clearcut.media.transcode import JobCancelledError
 
 
 class Job(QThread):
@@ -10,6 +13,7 @@ class Job(QThread):
     progress = Signal(float)
     finished_ok = Signal(object)
     failed = Signal(str)
+    cancelled = Signal()
 
     def __init__(self, fn: Callable[..., Any], *args: Any, **kwargs: Any) -> None:
         super().__init__()
@@ -31,18 +35,24 @@ class Job(QThread):
     def run(self) -> None:  # noqa: D401
         try:
             kwargs = dict(self._kwargs)
-            if "progress_cb" in kwargs or _accepts_progress(self._fn):
+            if _accepts_keyword(self._fn, "progress_cb"):
                 kwargs["progress_cb"] = self._progress
+            if _accepts_keyword(self._fn, "cancel_cb"):
+                kwargs["cancel_cb"] = self.is_cancelled
             result = self._fn(*self._args, **kwargs)
             self.finished_ok.emit(result)
+        except JobCancelledError:
+            self.cancelled.emit()
         except Exception as e:
             self.failed.emit(f"{type(e).__name__}: {e}\n\n{traceback.format_exc()}")
 
 
-def _accepts_progress(fn: Callable[..., Any]) -> bool:
+def _accepts_keyword(fn: Callable[..., Any], name: str) -> bool:
     try:
-        import inspect
-        sig = inspect.signature(fn)
-        return "progress_cb" in sig.parameters
+        signature = inspect.signature(fn)
+        return name in signature.parameters or any(
+            parameter.kind is inspect.Parameter.VAR_KEYWORD
+            for parameter in signature.parameters.values()
+        )
     except (TypeError, ValueError):
         return False

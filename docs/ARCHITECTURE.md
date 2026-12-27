@@ -26,7 +26,7 @@ UI (PySide6)
 ## Design choices
 - **Subprocess FFmpeg**, not ctypes — stable across versions/platforms; progress via `-progress pipe:1`.
 - **Ed25519 signatures** — every rights record signed; export bundles the public key for offline verification.
-- **QThread per job** — media work is blocking I/O; threads keep the UI responsive and allow clean cancel.
+- **QThread per job** — media work is blocking I/O; threads keep the UI responsive. Cancellation is passed into the FFmpeg/Demucs subprocess runners, which terminate the child process and remove incomplete output files when possible.
 - **Dataclasses over Pydantic** — keeps dependency tree tiny.
 
 ## Data flow (one operation)

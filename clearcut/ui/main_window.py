@@ -1,16 +1,15 @@
 from __future__ import annotations
 from pathlib import Path
 
-from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QFileDialog, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
-    QProgressBar, QStackedWidget, QVBoxLayout, QWidget,
+    QProgressBar, QPushButton, QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from clearcut.claims.model import Claim
 from clearcut.config import APP_NAME, APP_VERSION
-from clearcut.jobs.manager import JobManager, JobStatus
+from clearcut.jobs.manager import JobManager, JobRecord, JobStatus
 from clearcut.media.loudness import normalize
 from clearcut.media.metadata import strip_own_metadata
 from clearcut.media.probe import MediaInfo, probe
@@ -66,6 +65,8 @@ class MainWindow(QMainWindow):
         self.project = "untitled"
         self._jobs = JobManager()
         self._active_jobs: list[Job] = []
+        self._job_records: dict[Job, JobRecord] = {}
+        self._close_when_idle = False
 
         self._build_menu()
         self._build_ui()
@@ -149,6 +150,7 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.rights_panel)
 
         self.job_panel = JobPanel(self._jobs)
+        self.job_panel.cancel_requested.connect(self._cancel_job)
         self.stack.addWidget(self.job_panel)
 
         right.addWidget(self.stack, 1)
@@ -255,8 +257,8 @@ class MainWindow(QMainWindow):
                        payload={"keep": keep})
             self._dispatch(
                 "Trim claimed segments",
-                lambda progress_cb=None: trim_keep_ranges(
-                    self.media_path, out, keep, info, progress_cb),
+                lambda progress_cb=None, cancel_cb=None: trim_keep_ranges(
+                    self.media_path, out, keep, info, progress_cb, cancel_cb),
                 out,
             )
         elif name == "mute":
@@ -271,8 +273,8 @@ class MainWindow(QMainWindow):
                        payload={"ranges": ranges})
             self._dispatch(
                 "Mute claimed segments",
-                lambda progress_cb=None: mute_ranges(
-                    self.media_path, out, ranges, info, progress_cb),
+                lambda progress_cb=None, cancel_cb=None: mute_ranges(
+                    self.media_path, out, ranges, info, progress_cb, cancel_cb),
                 out,
             )
         elif name == "demucs":
@@ -284,8 +286,8 @@ class MainWindow(QMainWindow):
                        payload={"model": "htdemucs", "kept": "vocals"})
             self._dispatch(
                 "Music separation",
-                lambda progress_cb=None: strip_music_keep_speech(
-                    self.media_path, out, progress_cb),
+                lambda progress_cb=None, cancel_cb=None: strip_music_keep_speech(
+                    self.media_path, out, progress_cb, cancel_cb),
                 out,
             )
         elif name == "replace_audio":
@@ -302,9 +304,10 @@ class MainWindow(QMainWindow):
                                 "loop": self.operations_panel.loop()})
             self._dispatch(
                 "Replace audio",
-                lambda progress_cb=None: replace_audio(
+                lambda progress_cb=None, cancel_cb=None: replace_audio(
                     self.media_path, audio, out,
-                    loop_audio=self.operations_panel.loop()),
+                    loop_audio=self.operations_panel.loop(), progress_cb=progress_cb,
+                    cancel_cb=cancel_cb, duration=info.duration),
                 out,
             )
         elif name == "loudness":
@@ -315,8 +318,8 @@ class MainWindow(QMainWindow):
                        payload={"target_lufs": -14.0})
             self._dispatch(
                 "Loudness normalization",
-                lambda progress_cb=None: normalize(
-                    self.media_path, out, progress_cb),
+                lambda progress_cb=None, cancel_cb=None: normalize(
+                    self.media_path, out, progress_cb, cancel_cb),
                 out,
             )
         elif name == "metadata":
@@ -327,8 +330,8 @@ class MainWindow(QMainWindow):
                        action="metadata_scrub_own_file")
             self._dispatch(
                 "Strip own metadata",
-                lambda progress_cb=None: strip_own_metadata(
-                    self.media_path, out, progress_cb),
+                lambda progress_cb=None, cancel_cb=None: strip_own_metadata(
+                    self.media_path, out, progress_cb, cancel_cb),
                 out,
             )
         elif name == "remux":
@@ -337,8 +340,8 @@ class MainWindow(QMainWindow):
                 return
             self._dispatch(
                 "Fast remux",
-                lambda progress_cb=None: remux(
-                    self.media_path, out, progress_cb),
+                lambda progress_cb=None, cancel_cb=None: remux(
+                    self.media_path, out, progress_cb, cancel_cb),
                 out,
             )
 
@@ -353,6 +356,7 @@ class MainWindow(QMainWindow):
     # ------- jobs -------
     def _dispatch(self, label: str, fn, out_path: str) -> None:
         rec = self._jobs.new(label, meta={"out": out_path})
+        rec.status = JobStatus.RUNNING
         self.job_panel.refresh()
 
         # `fn` already accepts progress_cb as a keyword
@@ -360,7 +364,10 @@ class MainWindow(QMainWindow):
         job.progress.connect(lambda v, r=rec: self._on_progress(r, v))
         job.finished_ok.connect(lambda _res, r=rec, o=out_path: self._on_done(r, o))
         job.failed.connect(lambda msg, r=rec: self._on_failed(r, msg))
+        job.cancelled.connect(lambda r=rec: self._on_cancelled(r))
+        job.finished.connect(lambda j=job: self._forget_job(j))
         self._active_jobs.append(job)
+        self._job_records[job] = rec
         job.start()
         self.status_label.setText(f"Running: {label}")
 
@@ -379,6 +386,28 @@ class MainWindow(QMainWindow):
         self.job_panel.refresh()
         QMessageBox.information(self, "Done", f"Saved to:\n{out_path}")
 
+    def _cancel_job(self, job_id: str) -> None:
+        for job, record in self._job_records.items():
+            if record.id == job_id and job.isRunning():
+                job.cancel()
+                self.status_label.setText(f"Cancelling: {record.label}")
+                self.job_panel.refresh()
+                return
+
+    def _on_cancelled(self, rec) -> None:
+        rec.status = JobStatus.CANCELLED
+        rec.error = "Cancelled by user."
+        self.status_label.setText(f"Cancelled: {rec.label}")
+        self.job_panel.refresh()
+
+    def _forget_job(self, job: Job) -> None:
+        if job in self._active_jobs:
+            self._active_jobs.remove(job)
+        self._job_records.pop(job, None)
+        if self._close_when_idle and not any(j.isRunning() for j in self._active_jobs):
+            self._close_when_idle = False
+            self.close()
+
     def _on_failed(self, rec, msg: str) -> None:
         rec.status = JobStatus.FAILED
         rec.error = msg
@@ -391,15 +420,28 @@ class MainWindow(QMainWindow):
         QMessageBox.information(
             self, "About",
             f"{APP_NAME} {APP_VERSION}\n\n"
-            "Copyright-compliance studio for creators.\n"
-            "Cleans up video YOU own or are licensed to use.\n\n"
-            "This tool cannot and does not remove copyright claims, "
-            "defeat Content ID, or strip other people's watermarks.",
+            "Prepare edits and rights records for video/audio YOU own or are authorized to use.\n\n"
+            "Trim, mute, replace audio, or process stems to address claimed segments. "
+            "Only the platform can release a claim; this tool does not bypass detection "
+            "or remove other people's watermarks.",
         )
 
     def closeEvent(self, ev) -> None:
-        for j in self._active_jobs:
-            if j.isRunning():
-                j.cancel()
-                j.wait(2000)
+        running = [job for job in self._active_jobs if job.isRunning()]
+        if running:
+            answer = QMessageBox.question(
+                self,
+                "Cancel active media jobs?",
+                "Media processing is still running. Cancel active jobs and exit? "
+                "Incomplete output files will be removed where possible.",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if answer == QMessageBox.Yes:
+                self._close_when_idle = True
+                for job in running:
+                    job.cancel()
+                self.status_label.setText("Cancelling active jobs before exit…")
+            ev.ignore()
+            return
         ev.accept()
